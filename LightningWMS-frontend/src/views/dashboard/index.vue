@@ -16,44 +16,104 @@
       <section class="page-card board-card">
         <div class="board-header">
           <h2>待处理事项</h2>
-          <el-tag size="small" type="warning">一期占位数据</el-tag>
+          <el-tag size="small" type="success">实时统计</el-tag>
         </div>
-        <el-timeline>
+        <el-timeline v-if="todoList.length">
           <el-timeline-item
             v-for="item in todoList"
-            :key="item.title"
-            :timestamp="item.time"
+            :key="`${item.title}-${item.time || ''}`"
+            :timestamp="formatTime(item.time)"
             :type="item.type"
           >
             {{ item.title }}
           </el-timeline-item>
         </el-timeline>
+        <el-empty v-else description="当前暂无待处理事项" :image-size="90" />
       </section>
 
-      <section class="page-card quick-card">
-        <div class="board-header">
-          <h2>快速入口</h2>
-        </div>
-        <div class="quick-actions">
-          <el-button type="primary" plain @click="$router.push('/system/user')">用户管理</el-button>
-          <el-button type="success" plain @click="$router.push('/product/goods')">商品档案</el-button>
-          <el-button type="warning" plain @click="$router.push('/inventory/stock')">库存总览</el-button>
-        </div>
-      </section>
+      <div class="side-column">
+        <section class="page-card quick-card">
+          <div class="board-header">
+            <h2>快速入口</h2>
+          </div>
+          <div class="quick-actions">
+            <el-button v-permission="['system:user:view']" type="primary" plain @click="$router.push('/system/user')">用户管理</el-button>
+            <el-button
+              v-permission="['product:goods:view']"
+              type="success"
+              plain
+              @click="$router.push('/product/goods')"
+            >
+              商品管理
+            </el-button>
+            <el-button
+              v-permission="['inventory:stock:view']"
+              type="warning"
+              plain
+              @click="$router.push('/inventory/stock')"
+            >
+              库存总览
+            </el-button>
+            <el-button
+              v-permission="['outbound:task:view']"
+              type="info"
+              plain
+              @click="$router.push('/outbound/task')"
+            >
+              拣货任务
+            </el-button>
+          </div>
+        </section>
+
+        <section v-if="isAdmin" class="page-card recent-card">
+          <div class="board-header">
+            <h2>最近日志</h2>
+            <el-tag size="small" type="warning">管理员</el-tag>
+          </div>
+
+          <div class="recent-group">
+            <div class="recent-group__title">最近操作</div>
+            <div v-if="recentLogs.operateLogs.length" class="recent-list">
+              <div v-for="(item, index) in recentLogs.operateLogs" :key="`operate-${index}`" class="recent-item">
+                <div class="recent-item__main">
+                  <div class="recent-item__title">{{ item.title }}</div>
+                  <div class="recent-item__desc">{{ item.description }}</div>
+                </div>
+                <div class="recent-item__side">
+                  <el-tag size="mini" :type="item.tagType || 'info'">{{ item.tag }}</el-tag>
+                  <span>{{ formatTime(item.time) }}</span>
+                </div>
+              </div>
+            </div>
+            <el-empty v-else description="暂无操作日志" :image-size="60" />
+          </div>
+
+          <div class="recent-group">
+            <div class="recent-group__title">最近登录</div>
+            <div v-if="recentLogs.loginLogs.length" class="recent-list">
+              <div v-for="(item, index) in recentLogs.loginLogs" :key="`login-${index}`" class="recent-item">
+                <div class="recent-item__main">
+                  <div class="recent-item__title">{{ item.title }}</div>
+                  <div class="recent-item__desc">{{ item.description }}</div>
+                </div>
+                <div class="recent-item__side">
+                  <el-tag size="mini" :type="item.tagType || 'info'">{{ item.tag }}</el-tag>
+                  <span>{{ formatTime(item.time) }}</span>
+                </div>
+              </div>
+            </div>
+            <el-empty v-else description="暂无登录日志" :image-size="60" />
+          </div>
+        </section>
+      </div>
     </div>
   </div>
 </template>
 
 <script>
 import StatCard from "@/components/StatCard.vue";
-import { getDashboardOverview } from "@/api/dashboard";
-
-const defaultCards = [
-  { label: "待处理订单", value: 36, desc: "待分配、待拣货的订单总数" },
-  { label: "低库存商品", value: 8, desc: "可用库存低于安全库存的商品数" },
-  { label: "今日入库单", value: 12, desc: "今日已登记或待确认的入库单" },
-  { label: "今日出库单", value: 19, desc: "今日已完成和待复核的出库单" }
-];
+import { getDashboardOverview, getDashboardRecentLogs, getDashboardTodo } from "@/api/dashboard";
+import { hasAnyRole, ROLE_CODES } from "@/utils/role";
 
 export default {
   name: "DashboardPage",
@@ -62,23 +122,53 @@ export default {
   },
   data() {
     return {
-      cards: defaultCards,
-      todoList: [
-        { title: "采购单 PO20260320001 待审核", time: "09:10", type: "primary" },
-        { title: "波次 WB20260320003 待下发", time: "10:25", type: "warning" },
-        { title: "出库单 OB20260320006 待复核", time: "11:40", type: "success" }
-      ]
+      roleCodes: ROLE_CODES,
+      cards: [],
+      todoList: [],
+      recentLogs: {
+        operateLogs: [],
+        loginLogs: []
+      }
     };
   },
+  computed: {
+    isAdmin() {
+      const roles = (this.$store.state.user.userInfo && this.$store.state.user.userInfo.roles) || [];
+      return hasAnyRole([ROLE_CODES.ADMIN], roles);
+    }
+  },
   async created() {
-    try {
-      const response = await getDashboardOverview();
-      const data = response.data || [];
-      if (Array.isArray(data) && data.length) {
-        this.cards = data;
+    await this.initializePage();
+  },
+  methods: {
+    async initializePage() {
+      const requests = [
+        getDashboardOverview(),
+        getDashboardTodo()
+      ];
+      if (this.isAdmin) {
+        requests.push(getDashboardRecentLogs());
       }
-    } catch (error) {
-      // 开发骨架阶段保留本地占位数据，接口连通后会自动替换
+      const [overviewResponse, todoResponse, recentLogsResponse] = await Promise.all(requests);
+      this.cards = overviewResponse.data || [];
+      this.todoList = todoResponse.data || [];
+      if (this.isAdmin) {
+        this.recentLogs = recentLogsResponse.data || { operateLogs: [], loginLogs: [] };
+      }
+    },
+    formatTime(value) {
+      if (!value) {
+        return "-";
+      }
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) {
+        return value;
+      }
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      const hours = String(date.getHours()).padStart(2, "0");
+      const minutes = String(date.getMinutes()).padStart(2, "0");
+      return `${month}-${day} ${hours}:${minutes}`;
     }
   }
 };
@@ -98,8 +188,15 @@ export default {
   margin-top: 20px;
 }
 
+.side-column {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 .board-card,
-.quick-card {
+.quick-card,
+.recent-card {
   padding: 20px;
 }
 
@@ -118,7 +215,86 @@ export default {
 .quick-actions {
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: 12px;
 }
-</style>
 
+.quick-actions :deep(.el-button) {
+  width: 100%;
+  margin-left: 0;
+}
+
+.quick-actions :deep(.el-button + .el-button) {
+  margin-left: 0;
+}
+
+.recent-group + .recent-group {
+  margin-top: 18px;
+}
+
+.recent-group__title {
+  margin-bottom: 10px;
+  color: #606266;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.recent-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.recent-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.recent-item__main {
+  min-width: 0;
+}
+
+.recent-item__title {
+  color: #1f2937;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.recent-item__desc {
+  margin-top: 4px;
+  color: #6b7280;
+  font-size: 12px;
+  line-height: 1.4;
+  word-break: break-all;
+}
+
+.recent-item__side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  color: #909399;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+@media (max-width: 960px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .content-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

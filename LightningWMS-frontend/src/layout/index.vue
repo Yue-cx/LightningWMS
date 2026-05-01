@@ -26,7 +26,8 @@ export default {
 <style scoped>
 .layout-shell {
   display: flex;
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
   background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%);
 }
 
@@ -34,7 +35,8 @@ export default {
   display: flex;
   flex: 1;
   flex-direction: column;
+  height: 100vh;
   min-width: 0;
+  overflow: hidden;
 }
 </style>
-

@@ -2,4 +2,32 @@ target/
 .idea/
 *.iml
 .DS_Store
+*.log
+*.csv
+logs/*
+!logs/.gitkeep
+uploads/*
+!uploads/.gitkeep
 
+# Local environment and secret-bearing config
+.env
+.env.*
+!.env.example
+!.env.*.example
+src/main/resources/application-dev.yml
+src/main/resources/application-prod.yml
+src/main/resources/application-production.yml
+src/main/resources/application-local.yml
+src/main/resources/application-*.local.yml
+
+# Certificates and private keys
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.crt
+*.cer
+id_rsa*
+id_ed25519*

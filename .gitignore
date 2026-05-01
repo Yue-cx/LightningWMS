@@ -1,0 +1,54 @@
+# OS / IDE local files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.run/
+*.iml
+
+# Dependencies and build output
+**/node_modules/
+**/dist/
+**/target/
+LightningWMS-miniapp/unpackage/
+LightningWMS-miniapp/.hbuilderx/
+
+# Runtime logs, exports, and user uploads
+*.log
+*.csv
+**/logs/*
+!**/logs/.gitkeep
+**/uploads/*
+!**/uploads/.gitkeep
+
+# Local environment and secret-bearing config
+.env
+.env.*
+!.env.example
+!.env.*.example
+**/application-dev.yml
+**/application-prod.yml
+**/application-production.yml
+**/application-local.yml
+**/application-*.local.yml
+LightningWMS-miniapp/config/index.js
+LightningWMS-miniapp/manifest.json
+
+# Certificates and private keys
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.crt
+*.cer
+id_rsa*
+id_ed25519*
+
+# Local database dumps and backups
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+*.bak

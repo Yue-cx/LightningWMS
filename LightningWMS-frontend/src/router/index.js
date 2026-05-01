@@ -2,6 +2,7 @@ import Vue from "vue";
 import Router from "vue-router";
 
 import Layout from "@/layout";
+import { ROLE_CODES } from "@/utils/role";
 import systemRoutes from "./modules/system";
 import productRoutes from "./modules/product";
 import inventoryRoutes from "./modules/inventory";
@@ -9,6 +10,7 @@ import purchaseRoutes from "./modules/purchase";
 import orderRoutes from "./modules/order";
 import outboundRoutes from "./modules/outbound";
 import analysisRoutes from "./modules/analysis";
+import profileRoutes from "./modules/profile";
 
 Vue.use(Router);
 
@@ -25,7 +27,8 @@ export const constantRoutes = [
     redirect: "/dashboard",
     meta: {
       title: "工作台",
-      icon: "el-icon-data-analysis"
+      icon: "el-icon-data-analysis",
+      roles: [ROLE_CODES.ADMIN, ROLE_CODES.MANAGER, ROLE_CODES.PURCHASER, ROLE_CODES.PICKER]
     },
     children: [
       {
@@ -33,7 +36,8 @@ export const constantRoutes = [
         name: "Dashboard",
         component: () => import("@/views/dashboard/index.vue"),
         meta: {
-          title: "工作台"
+          title: "工作台",
+          roles: [ROLE_CODES.ADMIN, ROLE_CODES.MANAGER, ROLE_CODES.PURCHASER, ROLE_CODES.PICKER]
         }
       }
     ]
@@ -44,7 +48,8 @@ export const constantRoutes = [
   purchaseRoutes,
   orderRoutes,
   outboundRoutes,
-  analysisRoutes
+  analysisRoutes,
+  profileRoutes
 ];
 
 const createRouter = () =>

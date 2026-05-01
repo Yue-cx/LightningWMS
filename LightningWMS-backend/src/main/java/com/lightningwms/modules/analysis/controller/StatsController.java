@@ -1,26 +1,54 @@
 package com.lightningwms.modules.analysis.controller;
 
+import com.lightningwms.common.annotation.PermissionAllowed;
+import com.lightningwms.common.annotation.RoleAllowed;
 import com.lightningwms.common.result.ApiResponse;
+import com.lightningwms.modules.analysis.service.DashboardStatsService;
+import com.lightningwms.modules.analysis.vo.AnalysisOverviewVO;
+import com.lightningwms.modules.analysis.vo.DashboardRecentLogsVO;
+import com.lightningwms.modules.analysis.vo.DashboardStatCardVO;
+import com.lightningwms.modules.analysis.vo.DashboardTodoVO;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/stats")
 public class StatsController {
 
+    private final DashboardStatsService dashboardStatsService;
+
+    public StatsController(DashboardStatsService dashboardStatsService) {
+        this.dashboardStatsService = dashboardStatsService;
+    }
+
     @GetMapping("/dashboard/overview")
-    public ApiResponse<List<Map<String, Object>>> dashboardOverview() {
-        List<Map<String, Object>> cards = List.of(
-            Map.of("label", "待处理订单", "value", 36, "desc", "待分配、待拣货的订单总数"),
-            Map.of("label", "低库存商品", "value", 8, "desc", "低于安全库存的商品数"),
-            Map.of("label", "今日入库单", "value", 12, "desc", "今日待处理入库单"),
-            Map.of("label", "今日出库单", "value", 19, "desc", "今日待复核出库单")
-        );
-        return ApiResponse.success(cards);
+    @RoleAllowed({"ADMIN", "MANAGER", "PURCHASER", "PICKER"})
+    @PermissionAllowed({"dashboard:view"})
+    public ApiResponse<List<DashboardStatCardVO>> dashboardOverview() {
+        return ApiResponse.success(dashboardStatsService.overview());
+    }
+
+    @GetMapping("/dashboard/todo")
+    @RoleAllowed({"ADMIN", "MANAGER", "PURCHASER", "PICKER"})
+    @PermissionAllowed({"dashboard:view"})
+    public ApiResponse<List<DashboardTodoVO>> dashboardTodo() {
+        return ApiResponse.success(dashboardStatsService.todoList());
+    }
+
+    @GetMapping("/dashboard/recent-logs")
+    @RoleAllowed({"ADMIN"})
+    @PermissionAllowed({"dashboard:view"})
+    public ApiResponse<DashboardRecentLogsVO> dashboardRecentLogs() {
+        return ApiResponse.success(dashboardStatsService.recentLogs());
+    }
+
+    @GetMapping("/analysis/overview")
+    @RoleAllowed({"ADMIN", "MANAGER"})
+    @PermissionAllowed({"analysis:overview:view"})
+    public ApiResponse<AnalysisOverviewVO> analysisOverview() {
+        return ApiResponse.success(dashboardStatsService.analysisOverview());
     }
 }
-

@@ -1,0 +1,17 @@
+/unpackage/
+/node_modules/
+/.hbuilderx/
+/.idea/
+/.vscode/
+*.iml
+*.log
+
+# Local miniapp config may contain AppID, API hosts, and private project settings
+/config/index.js
+/manifest.json
+
+# Local environment and generated files
+.env
+.env.*
+!.env.example
+!.env.*.example
